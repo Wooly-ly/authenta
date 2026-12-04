@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Authenta · live on Sepolia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: header, demo cue strip, three columns (participants+controls+transcript | phone | explorer), footnote. Same look as the Authenta Network prototype. */
+:root{
+  --bg:#E8EBEF; --panel:#FFFFFF; --panel-2:#F4F6F9; --ink:#0E1621; --muted:#596476; --line:#D6DBE2;
+  --accent:#1E3BF5; --accent-ink:#FFFFFF; --accent-soft:#E3E8FF;
+  --ok:#0B7F4F; --ok-soft:#DDF3E8; --bad:#C8243A; --bad-soft:#FBE1E5; --warn:#A35F00; --warn-soft:#FCEFD9;
+  --term-bg:#0B1018; --term-fg:#C9D3E0; --term-dim:#6B7789; --term-ok:#4FD38F; --term-bad:#FF6B7A; --term-acc:#8EA0FF; --term-warn:#F0B35A;
+  --bezel:#11151B; --shoe-upper:#C9D6E3; --shoe-sole:#F5F3EE; --shoe-accent:#1E3BF5;
+  --f-display:"Archivo","Arial Narrow",system-ui,sans-serif;
+  --f-body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.45;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:14px 28px}
+button,input{font:inherit;color:inherit}
+button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+a{color:var(--accent)}
+.mono{font-family:var(--f-mono);font-size:12px;font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.note{font-size:12px;color:var(--muted)}
+.hidden{display:none!important}
+.wrap{max-width:1520px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+
+/* header */
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px}
+.mark{width:30px;height:30px;border-radius:8px;background:var(--ink);display:grid;place-items:center}
+.mark svg{width:18px;height:18px}
+.wordmark{font-family:var(--f-display);font-weight:800;font-stretch:112%;font-size:22px;letter-spacing:-.01em}
+.net{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid var(--line);border-radius:999px;background:var(--panel);font-size:12px;white-space:nowrap}
+.pill b{font-weight:600;font-variant-numeric:tabular-nums}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--muted)}
+.dot.on{background:var(--ok);box-shadow:0 0 0 3px var(--ok-soft)}
+.dot.off{background:var(--bad);box-shadow:0 0 0 3px var(--bad-soft)}
+.dot.beat{animation:beat .6s ease-out}
+@keyframes beat{0%{transform:scale(1.8)}100%{transform:scale(1)}}
+.live-tag{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ok);background:var(--ok-soft);padding:2px 7px;border-radius:5px}
+
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:8px 13px;font-weight:600;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;text-decoration:none;color:var(--ink)}
+.btn:hover{background:var(--panel-2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.07)}
+.btn.good{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn.danger{color:var(--bad)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.sm{padding:6px 10px;font-size:12px}
+
+/* setup + cue */
+.strip{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.field{flex:1 1 360px;min-width:0;font:13px var(--f-mono);padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.steps{display:flex;gap:6px;overflow-x:auto;flex:1 1 520px;min-width:0;padding-bottom:2px}
+.step{flex:0 0 auto;display:flex;align-items:center;gap:7px;padding:6px 10px 6px 6px;border-radius:999px;background:var(--panel-2);border:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+.step .n{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-family:var(--f-mono);font-size:11px;background:var(--panel);border:1px solid var(--line)}
+.step.done{color:var(--ink)}
+.step.done .n{background:var(--ok);border-color:var(--ok);color:var(--panel)}
+.step.now{color:var(--accent-ink);background:var(--accent);border-color:var(--accent)}
+.step.now .n{background:var(--accent-ink);color:var(--accent);border-color:var(--accent-ink)}
+.cue{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.cue h2{margin:0;font-family:var(--f-display);font-stretch:96%;font-weight:750;font-size:19px;letter-spacing:-.01em;text-wrap:balance}
+.cue p{margin:0;color:var(--muted);max-width:92ch;flex:1 1 420px}
+.cue p b{color:var(--ink)}
+
+/* grid */
+.app{display:grid;grid-template-columns:310px 360px minmax(0,1fr);gap:14px;align-items:start}
+.left{display:flex;flex-direction:column;gap:14px;min-width:0}
+@media (max-width:1180px){.app{grid-template-columns:minmax(0,1fr) 360px}.explorer{grid-column:1 / -1}}
+@media (max-width:760px){.app{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;min-width:0}
+.ph{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;border-bottom:1px solid var(--line);gap:8px;flex-wrap:wrap}
+.ph h3{margin:0;font-family:var(--f-display);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-stretch:110%}
+
+/* participants */
+.actors{display:flex;flex-direction:column}
+.actor{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;padding:7px 12px;border-bottom:1px solid var(--line);align-items:center}
+.actor:last-child{border-bottom:0}
+.actor.active{background:var(--accent-soft)}
+.av{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-family:var(--f-display);font-weight:800;font-size:12px;color:#fff}
+.an{font-weight:600;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.role{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.tag{font-size:10px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;padding:1px 6px;border-radius:5px;background:var(--panel-2);border:1px solid var(--line);color:var(--muted)}
+.tag.val{color:var(--accent);border-color:var(--accent-soft);background:var(--accent-soft)}
+.tag.you{color:var(--accent-ink);background:var(--accent);border-color:var(--accent)}
+.bal{display:flex;justify-content:space-between;gap:6px;margin-top:1px;align-items:baseline}
+.empty{padding:16px 14px;color:var(--muted);font-size:12.5px}
+
+/* controls */
+.ctl{padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.ctl .grp{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ctl input{flex:1 1 120px;min-width:0;font:12.5px var(--f-mono);padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.ctl label{display:flex;flex-direction:column;gap:4px;font-size:11.5px;color:var(--muted);font-weight:600;width:100%}
+.ctl label input{width:100%}
+details.more{border-top:1px solid var(--line);padding-top:8px}
+details.more summary{cursor:pointer;font-size:12.5px;font-weight:600;color:var(--muted)}
+details.more[open] summary{margin-bottom:8px}
+.hint{font-size:12px;color:var(--muted);background:var(--panel-2);border-radius:8px;padding:8px 10px}
+
+/* phone */
+.mid{display:flex;flex-direction:column;gap:10px;align-items:center}
+.phone{width:350px;max-width:100%;height:720px;background:var(--bezel);border-radius:44px;padding:11px;position:relative;box-shadow:0 20px 50px -20px rgba(10,20,40,.45)}
+.notch{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:110px;height:26px;background:var(--bezel);border-radius:0 0 16px 16px;z-index:3}
+.screen{background:var(--panel);border-radius:34px;height:100%;overflow:hidden;display:flex;flex-direction:column;position:relative}
+.sbar{display:flex;justify-content:space-between;padding:12px 24px 4px;font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums}
+.apphead{display:flex;align-items:center;justify-content:space-between;padding:6px 18px 10px}
+.apphead .who{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted)}
+.apphead .who .av{width:22px;height:22px;border-radius:7px;font-size:9.5px}
+.scr{flex:1;overflow-y:auto;padding:0 18px 18px;scrollbar-width:thin}
+.appfoot{display:flex;gap:8px;padding:10px 14px 16px;border-top:1px solid var(--line);background:var(--panel)}
+.appfoot .btn{flex:1;font-size:12.5px;padding:9px 8px}
+.picker{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.picker button{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:3px 11px;font-size:12px;font-weight:600;cursor:pointer}
+.picker button[aria-pressed="true"]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+
+.shoe{background:var(--panel-2);border-radius:16px;padding:10px 6px 4px;display:grid;place-items:center;position:relative}
+.shoe svg{width:100%;height:auto;display:block}
+.serial{position:absolute;top:9px;right:11px;font-family:var(--f-mono);font-size:10px;color:var(--muted)}
+.pbrand{font-family:var(--f-display);font-weight:800;font-stretch:125%;font-size:11px;letter-spacing:.22em;margin-top:12px;color:var(--muted);text-transform:uppercase}
+.pname{font-family:var(--f-display);font-weight:750;font-size:22px;line-height:1.1;margin:2px 0 8px;text-wrap:balance}
+.badge{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:12px;padding:5px 10px;border-radius:999px}
+.badge.ok{background:var(--ok-soft);color:var(--ok)}
+.badge.bad{background:var(--bad-soft);color:var(--bad)}
+.badge.warn{background:var(--warn-soft);color:var(--warn)}
+.label{margin-top:12px;border:1.5px solid var(--ink);border-radius:6px;font-family:var(--f-mono);font-size:10.5px;overflow:hidden}
+.label .sizes{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;border-bottom:1.5px solid var(--ink)}
+.label .sizes div{padding:4px 2px;border-right:1px solid var(--ink)}
+.label .sizes div:last-child{border-right:0}
+.label .sizes small{display:block;font-size:8.5px;opacity:.7}
+.label .sizes b{font-size:13px}
+.label .meta{display:flex;justify-content:space-between;padding:5px 7px;gap:6px}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:12.5px}
+.kv span:first-child{color:var(--muted);flex:none}
+.kv span:last-child{text-align:right;min-width:0;overflow-wrap:anywhere}
+.sec{font-family:var(--f-display);font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:16px 0 6px;font-stretch:110%}
+.tl{list-style:none;margin:0;padding:0}
+.tl li{display:grid;grid-template-columns:14px minmax(0,1fr);gap:8px;padding:5px 0}
+.tl .pt{width:9px;height:9px;border-radius:50%;background:var(--accent);margin-top:5px}
+.tl .pt.ok{background:var(--ok)} .tl .pt.bad{background:var(--bad)} .tl .pt.warn{background:var(--warn)}
+.tl .t1{font-weight:600;font-size:12.5px}
+.tl .t2{font-size:11px;color:var(--muted)}
+.result{border-radius:16px;padding:14px;margin-bottom:12px;display:flex;gap:12px;align-items:flex-start}
+.result.ok{background:var(--ok-soft);color:var(--ok)}
+.result.bad{background:var(--bad-soft);color:var(--bad)}
+.result.warn{background:var(--warn-soft);color:var(--warn)}
+.result.info{background:var(--accent-soft);color:var(--accent)}
+.result h4{margin:0 0 2px;font-family:var(--f-display);font-size:17px;font-weight:750}
+.result p{margin:0;font-size:12px;color:var(--ink)}
+.ricon{width:34px;height:34px;flex:0 0 34px;border-radius:50%;display:grid;place-items:center;color:var(--panel);font-weight:800;font-size:18px}
+.result.ok .ricon{background:var(--ok)} .result.bad .ricon{background:var(--bad)} .result.warn .ricon{background:var(--warn)} .result.info .ricon{background:var(--accent)}
+.home h4{font-family:var(--f-display);font-size:24px;font-weight:750;margin:14px 0 4px;line-height:1.1}
+.escrowbox{border:1px dashed var(--warn);border-radius:12px;padding:10px 12px;margin-top:10px;background:var(--warn-soft)}
+.escrowbox b{font-family:var(--f-display);font-size:20px}
+.qrrow{display:grid;grid-template-columns:76px minmax(0,1fr);gap:10px;align-items:center;margin-top:12px;font-size:11.5px;line-height:1.4}
+.qr svg{width:100%;height:auto;display:block}
+.qrrow .qr{background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px}
+
+/* terminal */
+.term{width:100%;background:var(--term-bg);border-radius:14px;color:var(--term-fg);font-family:var(--f-mono);font-size:11.2px;line-height:1.55;overflow:hidden;border:1px solid var(--line)}
+.term .ph{border-color:#1C2533}
+.term .ph h3{color:var(--term-dim)}
+.tbody{height:250px;overflow-y:auto;padding:10px 12px;scrollbar-width:thin}
+.tl2{white-space:pre-wrap;overflow-wrap:anywhere}
+.tl2 .p{display:inline-block;min-width:58px;color:var(--term-dim)}
+.term a{color:var(--term-acc)}
+.c-ok{color:var(--term-ok)} .c-bad{color:var(--term-bad)} .c-acc{color:var(--term-acc)} .c-warn{color:var(--term-warn)} .c-dim{color:var(--term-dim)}
+
+/* explorer */
+.tabs{display:flex;gap:2px;background:var(--panel-2);padding:3px;border-radius:9px;max-width:100%;overflow-x:auto}
+.tab{border:0;background:transparent;padding:5px 11px;border-radius:7px;font-size:12.5px;font-weight:600;color:var(--muted);cursor:pointer;white-space:nowrap}
+.tab[aria-selected="true"]{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.xbody{height:740px;overflow:auto}
+.xt td.wrap{white-space:normal;min-width:220px}
+.xt{width:100%;border-collapse:collapse;font-size:12.5px;min-width:600px}
+.xt th{text-align:left;font-weight:600;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.06em;padding:8px 14px;position:sticky;top:0;background:var(--panel);border-bottom:1px solid var(--line);z-index:1}
+.xt td{padding:8px 14px;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:middle}
+.xt tr.new td{animation:newrow 1.6s ease-out}
+.xt tr.ours td{background:var(--accent-soft)}
+@keyframes newrow{0%{background:var(--accent-soft)}100%{background:transparent}}
+.ty{font-size:11px;font-weight:600;padding:2px 7px;border-radius:5px;background:var(--panel-2);border:1px solid var(--line)}
+.ty.ok{background:var(--ok-soft);border-color:var(--ok-soft);color:var(--ok)}
+.ty.bad{background:var(--bad-soft);border-color:var(--bad-soft);color:var(--bad)}
+.ty.warn{background:var(--warn-soft);border-color:var(--warn-soft);color:var(--warn)}
+.ty.acc{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.detail{padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+.detail h4{margin:0;font-family:var(--f-display);font-size:18px;font-weight:750}
+.dgrid{display:grid;grid-template-columns:170px minmax(0,1fr);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.dgrid div{padding:8px 12px;border-bottom:1px solid var(--line);font-size:12.5px;min-width:0;overflow-wrap:anywhere}
+.dgrid div:nth-child(odd){color:var(--muted);background:var(--panel-2)}
+.bigqr{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:22px;align-items:center;padding:22px}
+@media (max-width:900px){.bigqr{grid-template-columns:minmax(0,1fr)}}
+.bigqr .qr{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px}
+.bigqr h4{margin:0 0 6px;font-family:var(--f-display);font-size:24px;font-weight:750;line-height:1.1}
+.bigqr ol{margin:10px 0 0;padding-left:18px;color:var(--muted);font-size:13px;display:flex;flex-direction:column;gap:4px}
+.foot{font-size:12px;color:var(--muted)}
+
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;max-width:min(640px,92vw);z-index:9}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19 12 4l8 15"/><path d="M8 13h8"/></svg></div>
+      <div class="wordmark">Authenta</div>
+      <span class="live-tag">Live</span>
+      <span class="muted" style="font-size:12px">Sneaker passports on Ethereum Sepolia</span>
+    </div>
+    <div class="net">
+      <span class="pill" id="netPill"><span class="dot"></span><span>Not connected</span></span>
+      <span class="pill hidden" id="blockPill"><span class="dot on" id="blockDot"></span>Block <b id="blockNo">–</b></span>
+      <span class="pill hidden" id="acctPill"></span>
+      <button class="btn primary" id="connectBtn">Connect MetaMask</button>
+    </div>
+  </header>
+
+  <section class="strip" id="setup" aria-label="Contract">
+    <div class="row">
+      <input class="field" id="addrInput" placeholder="Paste the AuthentaRegistry address from Remix (0x…)" autocomplete="off" spellcheck="false" aria-label="Contract address">
+      <button class="btn" id="loadBtn">Load contract</button>
+    </div>
+    <div class="note" id="contractInfo">Paste the contract address once; this browser remembers it.</div>
+  </section>
+
+  <section class="strip" aria-label="Demo steps">
+    <div class="row"><div class="steps" id="steps"></div><button class="btn sm" id="refreshBtn">Refresh</button></div>
+    <div class="cue"><h2 id="cueTitle">Connect MetaMask</h2><p id="cueText"></p></div>
+  </section>
+
+  <main class="app">
+    <div class="left">
+      <section class="panel" aria-label="Participants">
+        <div class="ph"><h3>Participants</h3><span class="note">Sepolia ETH</span></div>
+        <div class="actors" id="actors"><div class="empty">Accounts appear here as they use the contract.</div></div>
+      </section>
+      <section class="panel" aria-label="Controls">
+        <div class="ph"><h3>Controls</h3><span class="note" id="ctlWho"></span></div>
+        <div class="ctl" id="ctl"></div>
+      </section>
+      <div class="term" aria-label="Crypto transcript">
+        <div class="ph"><h3>Crypto transcript</h3><span class="c-dim" style="font-size:10.5px">secp256k1 · Keccak-256</span></div>
+        <div class="tbody" id="term" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <section class="mid">
+      <div class="phone" aria-label="Authenta consumer app">
+        <div class="notch"></div>
+        <div class="screen">
+          <div class="sbar"><span id="clock">9:41</span><span>NFC ● Sepolia</span></div>
+          <div class="apphead"><span class="wordmark" style="font-size:16px">Authenta</span><span class="who" id="phoneWho"></span></div>
+          <div class="scr" id="phone"></div>
+          <div class="appfoot" id="phoneFoot"></div>
+        </div>
+      </div>
+      <div class="picker" id="picker" aria-label="Choose a passport"></div>
+    </section>
+
+    <section class="panel explorer" aria-label="Chain explorer">
+      <div class="ph">
+        <h3>Sepolia explorer · Authenta contract</h3>
+        <div class="tabs" role="tablist" id="tabs">
+          <button class="tab" role="tab" data-tab="txs" aria-selected="true">Transactions</button>
+          <button class="tab" role="tab" data-tab="blocks" aria-selected="false">Blocks</button>
+          <button class="tab" role="tab" data-tab="contract" aria-selected="false">Contract</button>
+          <button class="tab" role="tab" data-tab="qr" aria-selected="false">Scan QR</button>
+        </div>
+      </div>
+      <div class="xbody" id="xbody"></div>
+    </section>
+  </main>
+  <p class="foot">Live on Ethereum’s Sepolia public test network: every transaction is real and verifiable on Etherscan; test ETH has no monetary value. The NFC chip is simulated by this browser: its secp256k1 key is generated here and never leaves this browser, and it signs exactly what a real chip would.</p>
+</div>
+<div class="toast hidden" id="toast" role="status"></div>
+
+<script>
+/* QR Code encoder: Copyright (c) 2009 Kazuhiko Arase, MIT license (http://www.d-project.com/), bundled so the page has no outside dependencies */
+(()=>{var E=(t,e)=>()=>{try{return e||t((e={exports:{}}).exports,e),e.exports}catch(n){throw e=0,n}};var N=E((E1,G)=>{G.exports={MODE_NUMBER:1,MODE_ALPHA_NUM:2,MODE_8BIT_BYTE:4,MODE_KANJI:8}});var X=E((m1,U)=>{var s1=N();function K(t){this.mode=s1.MODE_8BIT_BYTE,this.data=t}K.prototype={getLength:function(){return this.data.length},write:function(t){for(var e=0;e<this.data.length;e++)t.put(this.data.charCodeAt(e),8)}};U.exports=K});var I=E((T1,Y)=>{var v={glog:function(t){if(t<1)throw new Error("glog("+t+")");return v.LOG_TABLE[t]},gexp:function(t){for(;t<0;)t+=255;for(;t>=256;)t-=255;return v.EXP_TABLE[t]},EXP_TABLE:new Array(256),LOG_TABLE:new Array(256)};for(h=0;h<8;h++)v.EXP_TABLE[h]=1<<h;var h;for(h=8;h<256;h++)v.EXP_TABLE[h]=v.EXP_TABLE[h-4]^v.EXP_TABLE[h-5]^v.EXP_TABLE[h-6]^v.EXP_TABLE[h-8];var h;for(h=0;h<255;h++)v.LOG_TABLE[v.EXP_TABLE[h]]=h;var h;Y.exports=v});var b=E((d1,J)=>{var A=I();function _(t,e){if(t.length===void 0)throw new Error(t.length+"/"+e);for(var n=0;n<t.length&&t[n]===0;)n++;this.num=new Array(t.length-n+e);for(var r=0;r<t.length-n;r++)this.num[r]=t[r+n]}_.prototype={get:function(t){return this.num[t]},getLength:function(){return this.num.length},multiply:function(t){for(var e=new Array(this.getLength()+t.getLength()-1),n=0;n<this.getLength();n++)for(var r=0;r<t.getLength();r++)e[n+r]^=A.gexp(A.glog(this.get(n))+A.glog(t.get(r)));return new _(e,0)},mod:function(t){if(this.getLength()-t.getLength()<0)return this;for(var e=A.glog(this.get(0))-A.glog(t.get(0)),n=new Array(this.getLength()),r=0;r<this.getLength();r++)n[r]=this.get(r);for(var i=0;i<t.getLength();i++)n[i]^=A.gexp(A.glog(t.get(i))+e);return new _(n,0).mod(t)}};J.exports=_});var F=E((B1,x)=>{x.exports={PATTERN000:0,PATTERN001:1,PATTERN010:2,PATTERN011:3,PATTERN100:4,PATTERN101:5,PATTERN110:6,PATTERN111:7}});var Z=E((L1,W)=>{var g=N(),V=b(),u1=I(),d=F(),f={PATTERN_POSITION_TABLE:[[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50],[6,30,54],[6,32,58],[6,34,62],[6,26,46,66],[6,26,48,70],[6,26,50,74],[6,30,54,78],[6,30,56,82],[6,30,58,86],[6,34,62,90],[6,28,50,72,94],[6,26,50,74,98],[6,30,54,78,102],[6,28,54,80,106],[6,32,58,84,110],[6,30,58,86,114],[6,34,62,90,118],[6,26,50,74,98,122],[6,30,54,78,102,126],[6,26,52,78,104,130],[6,30,56,82,108,134],[6,34,60,86,112,138],[6,30,58,86,114,142],[6,34,62,90,118,146],[6,30,54,78,102,126,150],[6,24,50,76,102,128,154],[6,28,54,80,106,132,158],[6,32,58,84,110,136,162],[6,26,54,82,110,138,166],[6,30,58,86,114,142,170]],G15:1335,G18:7973,G15_MASK:21522,getBCHTypeInfo:function(t){for(var e=t<<10;f.getBCHDigit(e)-f.getBCHDigit(f.G15)>=0;)e^=f.G15<<f.getBCHDigit(e)-f.getBCHDigit(f.G15);return(t<<10|e)^f.G15_MASK},getBCHTypeNumber:function(t){for(var e=t<<12;f.getBCHDigit(e)-f.getBCHDigit(f.G18)>=0;)e^=f.G18<<f.getBCHDigit(e)-f.getBCHDigit(f.G18);return t<<12|e},getBCHDigit:function(t){for(var e=0;t!==0;)e++,t>>>=1;return e},getPatternPosition:function(t){return f.PATTERN_POSITION_TABLE[t-1]},getMask:function(t,e,n){switch(t){case d.PATTERN000:return(e+n)%2===0;case d.PATTERN001:return e%2===0;case d.PATTERN010:return n%3===0;case d.PATTERN011:return(e+n)%3===0;case d.PATTERN100:return(Math.floor(e/2)+Math.floor(n/3))%2===0;case d.PATTERN101:return e*n%2+e*n%3===0;case d.PATTERN110:return(e*n%2+e*n%3)%2===0;case d.PATTERN111:return(e*n%3+(e+n)%2)%2===0;default:throw new Error("bad maskPattern:"+t)}},getErrorCorrectPolynomial:function(t){for(var e=new V([1],0),n=0;n<t;n++)e=e.multiply(new V([1,u1.gexp(n)],0));return e},getLengthInBits:function(t,e){if(1<=e&&e<10)switch(t){case g.MODE_NUMBER:return 10;case g.MODE_ALPHA_NUM:return 9;case g.MODE_8BIT_BYTE:return 8;case g.MODE_KANJI:return 8;default:throw new Error("mode:"+t)}else if(e<27)switch(t){case g.MODE_NUMBER:return 12;case g.MODE_ALPHA_NUM:return 11;case g.MODE_8BIT_BYTE:return 16;case g.MODE_KANJI:return 10;default:throw new Error("mode:"+t)}else if(e<41)switch(t){case g.MODE_NUMBER:return 14;case g.MODE_ALPHA_NUM:return 13;case g.MODE_8BIT_BYTE:return 16;case g.MODE_KANJI:return 12;default:throw new Error("mode:"+t)}else throw new Error("type:"+e)},getLostPoint:function(t){var e=t.getModuleCount(),n=0,r=0,i=0;for(r=0;r<e;r++)for(i=0;i<e;i++){for(var a=0,o=t.isDark(r,i),s=-1;s<=1;s++)if(!(r+s<0||e<=r+s))for(var u=-1;u<=1;u++)i+u<0||e<=i+u||s===0&&u===0||o===t.isDark(r+s,i+u)&&a++;a>5&&(n+=3+a-5)}for(r=0;r<e-1;r++)for(i=0;i<e-1;i++){var l=0;t.isDark(r,i)&&l++,t.isDark(r+1,i)&&l++,t.isDark(r,i+1)&&l++,t.isDark(r+1,i+1)&&l++,(l===0||l===4)&&(n+=3)}for(r=0;r<e;r++)for(i=0;i<e-6;i++)t.isDark(r,i)&&!t.isDark(r,i+1)&&t.isDark(r,i+2)&&t.isDark(r,i+3)&&t.isDark(r,i+4)&&!t.isDark(r,i+5)&&t.isDark(r,i+6)&&(n+=40);for(i=0;i<e;i++)for(r=0;r<e-6;r++)t.isDark(r,i)&&!t.isDark(r+1,i)&&t.isDark(r+2,i)&&t.isDark(r+3,i)&&t.isDark(r+4,i)&&!t.isDark(r+5,i)&&t.isDark(r+6,i)&&(n+=40);var L=0;for(i=0;i<e;i++)for(r=0;r<e;r++)t.isDark(r,i)&&L++;var P=Math.abs(100*L/e/e-50)/5;return n+=P*10,n}};W.exports=f});var O=E((A1,$)=>{$.exports={L:1,M:0,Q:3,H:2}});var q=E((P1,z)=>{var w=O();function m(t,e){this.totalCount=t,this.dataCount=e}m.RS_BLOCK_TABLE=[[1,26,19],[1,26,16],[1,26,13],[1,26,9],[1,44,34],[1,44,28],[1,44,22],[1,44,16],[1,70,55],[1,70,44],[2,35,17],[2,35,13],[1,100,80],[2,50,32],[2,50,24],[4,25,9],[1,134,108],[2,67,43],[2,33,15,2,34,16],[2,33,11,2,34,12],[2,86,68],[4,43,27],[4,43,19],[4,43,15],[2,98,78],[4,49,31],[2,32,14,4,33,15],[4,39,13,1,40,14],[2,121,97],[2,60,38,2,61,39],[4,40,18,2,41,19],[4,40,14,2,41,15],[2,146,116],[3,58,36,2,59,37],[4,36,16,4,37,17],[4,36,12,4,37,13],[2,86,68,2,87,69],[4,69,43,1,70,44],[6,43,19,2,44,20],[6,43,15,2,44,16],[4,101,81],[1,80,50,4,81,51],[4,50,22,4,51,23],[3,36,12,8,37,13],[2,116,92,2,117,93],[6,58,36,2,59,37],[4,46,20,6,47,21],[7,42,14,4,43,15],[4,133,107],[8,59,37,1,60,38],[8,44,20,4,45,21],[12,33,11,4,34,12],[3,145,115,1,146,116],[4,64,40,5,65,41],[11,36,16,5,37,17],[11,36,12,5,37,13],[5,109,87,1,110,88],[5,65,41,5,66,42],[5,54,24,7,55,25],[11,36,12],[5,122,98,1,123,99],[7,73,45,3,74,46],[15,43,19,2,44,20],[3,45,15,13,46,16],[1,135,107,5,136,108],[10,74,46,1,75,47],[1,50,22,15,51,23],[2,42,14,17,43,15],[5,150,120,1,151,121],[9,69,43,4,70,44],[17,50,22,1,51,23],[2,42,14,19,43,15],[3,141,113,4,142,114],[3,70,44,11,71,45],[17,47,21,4,48,22],[9,39,13,16,40,14],[3,135,107,5,136,108],[3,67,41,13,68,42],[15,54,24,5,55,25],[15,43,15,10,44,16],[4,144,116,4,145,117],[17,68,42],[17,50,22,6,51,23],[19,46,16,6,47,17],[2,139,111,7,140,112],[17,74,46],[7,54,24,16,55,25],[34,37,13],[4,151,121,5,152,122],[4,75,47,14,76,48],[11,54,24,14,55,25],[16,45,15,14,46,16],[6,147,117,4,148,118],[6,73,45,14,74,46],[11,54,24,16,55,25],[30,46,16,2,47,17],[8,132,106,4,133,107],[8,75,47,13,76,48],[7,54,24,22,55,25],[22,45,15,13,46,16],[10,142,114,2,143,115],[19,74,46,4,75,47],[28,50,22,6,51,23],[33,46,16,4,47,17],[8,152,122,4,153,123],[22,73,45,3,74,46],[8,53,23,26,54,24],[12,45,15,28,46,16],[3,147,117,10,148,118],[3,73,45,23,74,46],[4,54,24,31,55,25],[11,45,15,31,46,16],[7,146,116,7,147,117],[21,73,45,7,74,46],[1,53,23,37,54,24],[19,45,15,26,46,16],[5,145,115,10,146,116],[19,75,47,10,76,48],[15,54,24,25,55,25],[23,45,15,25,46,16],[13,145,115,3,146,116],[2,74,46,29,75,47],[42,54,24,1,55,25],[23,45,15,28,46,16],[17,145,115],[10,74,46,23,75,47],[10,54,24,35,55,25],[19,45,15,35,46,16],[17,145,115,1,146,116],[14,74,46,21,75,47],[29,54,24,19,55,25],[11,45,15,46,46,16],[13,145,115,6,146,116],[14,74,46,23,75,47],[44,54,24,7,55,25],[59,46,16,1,47,17],[12,151,121,7,152,122],[12,75,47,26,76,48],[39,54,24,14,55,25],[22,45,15,41,46,16],[6,151,121,14,152,122],[6,75,47,34,76,48],[46,54,24,10,55,25],[2,45,15,64,46,16],[17,152,122,4,153,123],[29,74,46,14,75,47],[49,54,24,10,55,25],[24,45,15,46,46,16],[4,152,122,18,153,123],[13,74,46,32,75,47],[48,54,24,14,55,25],[42,45,15,32,46,16],[20,147,117,4,148,118],[40,75,47,7,76,48],[43,54,24,22,55,25],[10,45,15,67,46,16],[19,148,118,6,149,119],[18,75,47,31,76,48],[34,54,24,34,55,25],[20,45,15,61,46,16]];m.getRSBlocks=function(t,e){var n=m.getRsBlockTable(t,e);if(n===void 0)throw new Error("bad rs block @ typeNumber:"+t+"/errorCorrectLevel:"+e);for(var r=n.length/3,i=[],a=0;a<r;a++)for(var o=n[a*3+0],s=n[a*3+1],u=n[a*3+2],l=0;l<o;l++)i.push(new m(s,u));return i};m.getRsBlockTable=function(t,e){switch(e){case w.L:return m.RS_BLOCK_TABLE[(t-1)*4+0];case w.M:return m.RS_BLOCK_TABLE[(t-1)*4+1];case w.Q:return m.RS_BLOCK_TABLE[(t-1)*4+2];case w.H:return m.RS_BLOCK_TABLE[(t-1)*4+3];default:return}};z.exports=m});var e1=E((p1,t1)=>{function j(){this.buffer=[],this.length=0}j.prototype={get:function(t){var e=Math.floor(t/8);return(this.buffer[e]>>>7-t%8&1)==1},put:function(t,e){for(var n=0;n<e;n++)this.putBit((t>>>e-n-1&1)==1)},getLengthInBits:function(){return this.length},putBit:function(t){var e=Math.floor(this.length/8);this.buffer.length<=e&&this.buffer.push(0),t&&(this.buffer[e]|=128>>>this.length%8),this.length++}};t1.exports=j});var a1=E((D1,i1)=>{var h1=X(),B=Z(),f1=b(),r1=q(),n1=e1();function T(t,e){this.typeNumber=t,this.errorCorrectLevel=e,this.modules=null,this.moduleCount=0,this.dataCache=null,this.dataList=[]}T.prototype={addData:function(t){var e=new h1(t);this.dataList.push(e),this.dataCache=null},isDark:function(t,e){if(t<0||this.moduleCount<=t||e<0||this.moduleCount<=e)throw new Error(t+","+e);return this.modules[t][e]},getModuleCount:function(){return this.moduleCount},make:function(){if(this.typeNumber<1){var t=1;for(t=1;t<40;t++){for(var e=r1.getRSBlocks(t,this.errorCorrectLevel),n=new n1,r=0,i=0;i<e.length;i++)r+=e[i].dataCount;for(var a=0;a<this.dataList.length;a++){var o=this.dataList[a];n.put(o.mode,4),n.put(o.getLength(),B.getLengthInBits(o.mode,t)),o.write(n)}if(n.getLengthInBits()<=r*8)break}this.typeNumber=t}this.makeImpl(!1,this.getBestMaskPattern())},makeImpl:function(t,e){this.moduleCount=this.typeNumber*4+17,this.modules=new Array(this.moduleCount);for(var n=0;n<this.moduleCount;n++){this.modules[n]=new Array(this.moduleCount);for(var r=0;r<this.moduleCount;r++)this.modules[n][r]=null}this.setupPositionProbePattern(0,0),this.setupPositionProbePattern(this.moduleCount-7,0),this.setupPositionProbePattern(0,this.moduleCount-7),this.setupPositionAdjustPattern(),this.setupTimingPattern(),this.setupTypeInfo(t,e),this.typeNumber>=7&&this.setupTypeNumber(t),this.dataCache===null&&(this.dataCache=T.createData(this.typeNumber,this.errorCorrectLevel,this.dataList)),this.mapData(this.dataCache,e)},setupPositionProbePattern:function(t,e){for(var n=-1;n<=7;n++)if(!(t+n<=-1||this.moduleCount<=t+n))for(var r=-1;r<=7;r++)e+r<=-1||this.moduleCount<=e+r||(0<=n&&n<=6&&(r===0||r===6)||0<=r&&r<=6&&(n===0||n===6)||2<=n&&n<=4&&2<=r&&r<=4?this.modules[t+n][e+r]=!0:this.modules[t+n][e+r]=!1)},getBestMaskPattern:function(){for(var t=0,e=0,n=0;n<8;n++){this.makeImpl(!0,n);var r=B.getLostPoint(this);(n===0||t>r)&&(t=r,e=n)}return e},createMovieClip:function(t,e,n){var r=t.createEmptyMovieClip(e,n),i=1;this.make();for(var a=0;a<this.modules.length;a++)for(var o=a*i,s=0;s<this.modules[a].length;s++){var u=s*i,l=this.modules[a][s];l&&(r.beginFill(0,100),r.moveTo(u,o),r.lineTo(u+i,o),r.lineTo(u+i,o+i),r.lineTo(u,o+i),r.endFill())}return r},setupTimingPattern:function(){for(var t=8;t<this.moduleCount-8;t++)this.modules[t][6]===null&&(this.modules[t][6]=t%2===0);for(var e=8;e<this.moduleCount-8;e++)this.modules[6][e]===null&&(this.modules[6][e]=e%2===0)},setupPositionAdjustPattern:function(){for(var t=B.getPatternPosition(this.typeNumber),e=0;e<t.length;e++)for(var n=0;n<t.length;n++){var r=t[e],i=t[n];if(this.modules[r][i]===null)for(var a=-2;a<=2;a++)for(var o=-2;o<=2;o++)Math.abs(a)===2||Math.abs(o)===2||a===0&&o===0?this.modules[r+a][i+o]=!0:this.modules[r+a][i+o]=!1}},setupTypeNumber:function(t){for(var e=B.getBCHTypeNumber(this.typeNumber),n,r=0;r<18;r++)n=!t&&(e>>r&1)===1,this.modules[Math.floor(r/3)][r%3+this.moduleCount-8-3]=n;for(var i=0;i<18;i++)n=!t&&(e>>i&1)===1,this.modules[i%3+this.moduleCount-8-3][Math.floor(i/3)]=n},setupTypeInfo:function(t,e){for(var n=this.errorCorrectLevel<<3|e,r=B.getBCHTypeInfo(n),i,a=0;a<15;a++)i=!t&&(r>>a&1)===1,a<6?this.modules[a][8]=i:a<8?this.modules[a+1][8]=i:this.modules[this.moduleCount-15+a][8]=i;for(var o=0;o<15;o++)i=!t&&(r>>o&1)===1,o<8?this.modules[8][this.moduleCount-o-1]=i:o<9?this.modules[8][15-o-1+1]=i:this.modules[8][15-o-1]=i;this.modules[this.moduleCount-8][8]=!t},mapData:function(t,e){for(var n=-1,r=this.moduleCount-1,i=7,a=0,o=this.moduleCount-1;o>0;o-=2)for(o===6&&o--;;){for(var s=0;s<2;s++)if(this.modules[r][o-s]===null){var u=!1;a<t.length&&(u=(t[a]>>>i&1)===1);var l=B.getMask(e,r,o-s);l&&(u=!u),this.modules[r][o-s]=u,i--,i===-1&&(a++,i=7)}if(r+=n,r<0||this.moduleCount<=r){r-=n,n=-n;break}}}};T.PAD0=236;T.PAD1=17;T.createData=function(t,e,n){for(var r=r1.getRSBlocks(t,e),i=new n1,a=0;a<n.length;a++){var o=n[a];i.put(o.mode,4),i.put(o.getLength(),B.getLengthInBits(o.mode,t)),o.write(i)}for(var s=0,u=0;u<r.length;u++)s+=r[u].dataCount;if(i.getLengthInBits()>s*8)throw new Error("code length overflow. ("+i.getLengthInBits()+">"+s*8+")");for(i.getLengthInBits()+4<=s*8&&i.put(0,4);i.getLengthInBits()%8!==0;)i.putBit(!1);for(;!(i.getLengthInBits()>=s*8||(i.put(T.PAD0,8),i.getLengthInBits()>=s*8));)i.put(T.PAD1,8);return T.createBytes(i,r)};T.createBytes=function(t,e){for(var n=0,r=0,i=0,a=new Array(e.length),o=new Array(e.length),s=0;s<e.length;s++){var u=e[s].dataCount,l=e[s].totalCount-u;r=Math.max(r,u),i=Math.max(i,l),a[s]=new Array(u);for(var L=0;L<a[s].length;L++)a[s][L]=255&t.buffer[L+n];n+=u;var P=B.getErrorCorrectPolynomial(l),o1=new f1(a[s],P.getLength()-1),y=o1.mod(P);o[s]=new Array(P.getLength()-1);for(var p=0;p<o[s].length;p++){var Q=p+y.getLength()-o[s].length;o[s][p]=Q>=0?y.get(Q):0}}for(var H=0,C=0;C<e.length;C++)H+=e[C].totalCount;for(var k=new Array(H),S=0,D=0;D<r;D++)for(var c=0;c<e.length;c++)D<a[c].length&&(k[S++]=a[c][D]);for(var M=0;M<i;M++)for(var R=0;R<e.length;R++)M<o[R].length&&(k[S++]=o[R][M]);return k};i1.exports=T});var l1=a1(),g1=O();window.makeQR=function(t){for(let e=1;e<=20;e++)try{let n=new l1(e,g1.M);return n.addData(t),n.make(),n}catch{}return null};})();
+
+</script>
+<script>
+"use strict";
+/* =====================================================================
+   Minimal Ethereum toolkit (no external libraries):
+   Keccak-256, EIP-55, secp256k1 signing, ABI encoding/decoding.
+   ===================================================================== */
+const enc = new TextEncoder();
+const hex = b => [...b].map(x => x.toString(16).padStart(2, "0")).join("");
+const unhex = h => { h = h.replace(/^0x/, ""); if (h.length % 2) h = "0" + h; const a = new Uint8Array(h.length / 2); for (let i = 0; i < a.length; i++) a[i] = parseInt(h.substr(i * 2, 2), 16); return a; };
+const concat = (...arrs) => { const out = new Uint8Array(arrs.reduce((n, a) => n + a.length, 0)); let o = 0; for (const a of arrs){ out.set(a, o); o += a.length; } return out; };
+
+const RC = ["0x1","0x8082","0x800000000000808a","0x8000000080008000","0x808b","0x80000001","0x8000000080008081","0x8000000000008009","0x8a","0x88","0x80008009","0x8000000a","0x8000808b","0x800000000000008b","0x8000000000008089","0x8000000000008003","0x8000000000008002","0x8000000000000080","0x800a","0x800000008000000a","0x8000000080008081","0x8000000000008080","0x80000001","0x8000000080008008"].map(BigInt);
+const ROT = [0,1,62,28,27,36,44,6,55,20,3,10,43,25,39,41,45,15,21,8,18,2,61,56,14];
+const M64 = (1n << 64n) - 1n;
+const rotl = (v, n) => n === 0 ? v : (((v << BigInt(n)) | (v >> BigInt(64 - n))) & M64);
+function keccakF(A){
+  for (let r = 0; r < 24; r++){
+    const C = [0,1,2,3,4].map(x => A[x] ^ A[x+5] ^ A[x+10] ^ A[x+15] ^ A[x+20]);
+    for (let i = 0; i < 25; i++) A[i] ^= C[(i % 5 + 4) % 5] ^ rotl(C[(i % 5 + 1) % 5], 1);
+    const B = new Array(25);
+    for (let x = 0; x < 5; x++) for (let y = 0; y < 5; y++) B[y + 5 * ((2 * x + 3 * y) % 5)] = rotl(A[x + 5 * y], ROT[x + 5 * y]);
+    for (let x = 0; x < 5; x++) for (let y = 0; y < 5; y++) A[x + 5 * y] = B[x + 5 * y] ^ ((~B[(x + 1) % 5 + 5 * y] & M64) & B[(x + 2) % 5 + 5 * y]);
+    A[0] ^= RC[r];
+  }
+}
+function keccak(bytes){
+  const rate = 136, len = Math.ceil((bytes.length + 1) / rate) * rate;
+  const m = new Uint8Array(len); m.set(bytes); m[bytes.length] ^= 1; m[len - 1] ^= 0x80;
+  const A = new Array(25).fill(0n);
+  for (let off = 0; off < len; off += rate){
+    for (let i = 0; i < 17; i++){ let lane = 0n; for (let b = 7; b >= 0; b--) lane = (lane << 8n) | BigInt(m[off + i * 8 + b]); A[i] ^= lane; }
+    keccakF(A);
+  }
+  const out = new Uint8Array(32);
+  for (let i = 0; i < 4; i++){ let lane = A[i]; for (let b = 0; b < 8; b++){ out[i * 8 + b] = Number(lane & 0xffn); lane >>= 8n; } }
+  return out;
+}
+function checksum(addr){
+  const a = addr.toLowerCase().replace(/^0x/, ""); const h = hex(keccak(enc.encode(a)));
+  return "0x" + [...a].map((c, i) => /[a-f]/.test(c) && parseInt(h[i], 16) >= 8 ? c.toUpperCase() : c).join("");
+}
+
+// secp256k1
+const P = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFFC2Fn;
+const N = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141n;
+const G = [0x79BE667EF9DCBBAC55A06295CE870B07029BFCDB2DCE28D959F2815B16F81798n, 0x483ADA7726A3C4655DA4FBFC0E1108A8FD17B448A68554199C47D08FFB10D4B8n];
+const mod = (a, m) => { const r = a % m; return r >= 0n ? r : r + m; };
+function inv(a, m){ let [lo, hi, x0, x1] = [mod(a, m), m, 1n, 0n]; while (lo > 1n){ const q = hi / lo; [lo, hi] = [hi - q * lo, lo]; [x0, x1] = [x1 - q * x0, x0]; } return mod(x0, m); }
+function padd(p1, p2){
+  if (!p1) return p2; if (!p2) return p1;
+  if (p1[0] === p2[0] && mod(p1[1] + p2[1], P) === 0n) return null;
+  const l = p1[0] === p2[0] && p1[1] === p2[1] ? mod(3n * p1[0] * p1[0] * inv(2n * p1[1], P), P) : mod((p2[1] - p1[1]) * inv(p2[0] - p1[0], P), P);
+  const x = mod(l * l - p1[0] - p2[0], P);
+  return [x, mod(l * (p1[0] - x) - p1[1], P)];
+}
+function pmul(k, pt){ let r = null, a = pt; while (k > 0n){ if (k & 1n) r = padd(r, a); a = padd(a, a); k >>= 1n; } return r; }
+const big = b => BigInt("0x" + (hex(b) || "0"));
+const be32 = n => unhex(n.toString(16).padStart(64, "0"));
+function randScalar(){ for (;;){ const k = big(crypto.getRandomValues(new Uint8Array(32))); if (k > 0n && k < N) return k; } }
+function addressOf(priv){ const Q = pmul(priv, G); return checksum("0x" + hex(keccak(concat(be32(Q[0]), be32(Q[1])))).slice(-40)); }
+// EIP-191 personal_sign over a 32-byte hash, as the contract expects
+function signHash(priv, hash32){
+  const z = big(keccak(concat(enc.encode("\x19Ethereum Signed Message:\n32"), hash32)));
+  for (;;){
+    const k = randScalar(); const R = pmul(k, G); const r = mod(R[0], N); if (r === 0n) continue;
+    let s = mod(inv(k, N) * (z + r * priv), N); if (s === 0n) continue;
+    let rec = Number(R[1] & 1n) | (R[0] >= N ? 2 : 0);
+    if (s > N / 2n){ s = N - s; rec ^= 1; }
+    return "0x" + hex(be32(r)) + hex(be32(s)) + (27 + rec).toString(16);
+  }
+}
+
+// ABI
+const sel = sig => "0x" + hex(keccak(enc.encode(sig))).slice(0, 8);
+const word = n => BigInt(n).toString(16).padStart(64, "0");
+function encodeArgs(types, vals){
+  let head = "", tail = ""; const headLen = types.length * 32;
+  types.forEach((t, i) => {
+    const v = vals[i];
+    if (t === "string" || t === "bytes"){
+      const b = t === "string" ? enc.encode(v) : unhex(v);
+      head += word(headLen + tail.length / 2);
+      tail += word(b.length) + hex(b).padEnd(Math.ceil(b.length / 32) * 64, "0");
+    } else if (t === "address") head += v.toLowerCase().replace(/^0x/, "").padStart(64, "0");
+    else if (t === "bytes32") head += v.replace(/^0x/, "").padStart(64, "0");
+    else head += word(v);
+  });
+  return head + tail;
+}
+const callData = (sig, types = [], vals = []) => sel(sig) + encodeArgs(types, vals);
+const W = (h, i) => h.slice(2 + i * 64, 2 + (i + 1) * 64);
+const decUint = (h, i) => BigInt("0x" + W(h, i));
+const decAddr = (h, i) => checksum("0x" + W(h, i).slice(24));
+function decString(h, i){ const off = Number(decUint(h, i)) / 32; const len = Number(decUint(h, off)); const b = unhex(h.slice(2 + (off + 1) * 64, 2 + (off + 1) * 64 + len * 2)); return new TextDecoder().decode(b); }
+
+const ERR = {};
+[["NotGovernance()", "Only the governance account can do that."], ["NotIssuer()", "This wallet isn’t an approved brand."], ["NotOwner()", "Only the current owner can do that."], ["NotBuyer()", "Only the buyer (or the seller, to cancel) can do that."], ["BadStatus(uint8)", "The pair isn’t in the right state for that step."], ["ZeroAddress()", "Enter a valid address."], ["ChipAlreadyRegistered()", "That chip is already registered."], ["WrongPayment()", "The payment doesn’t match the price."], ["OwnerCannotBuy()", "You can’t buy your own pair. Switch to another MetaMask account."], ["EscrowExpired()", "The escrow window has passed. Take the refund instead."], ["EscrowNotExpired()", "The refund opens when the escrow window ends."], ["ChipSignatureInvalid()", "The chip’s signature doesn’t match this pair: counterfeit."], ["BadSignature()", "The chip signature is malformed."], ["TransferFailed()", "The payout failed."], ["Reentrancy()", "Blocked a re-entrant call."]].forEach(([s, m]) => ERR[sel(s)] = m);
+
+/* =====================================================================
+   App: Authenta live on Sepolia
+   ===================================================================== */
+const SEPOLIA = "0xaa36a7";
+const STATUS = ["None", "Active", "Listed", "InEscrow", "Stolen"];
+const ZERO = "0x0000000000000000000000000000000000000000";
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const short = (a, n = 4) => a ? a.slice(0, n + 2) + "…" + a.slice(-n) : "";
+const eth = (wei, dp = 6) => { const s = (Number(wei) / 1e18).toFixed(dp).replace(/0+$/, "").replace(/\.$/, ""); return s + " ETH"; };
+const toWei = s => { const [i, f = ""] = String(s).trim().split("."); return BigInt(i || "0") * 10n ** 18n + BigInt((f + "000000000000000000").slice(0, 18)); };
+const store = { get(k){ try { return localStorage.getItem(k); } catch { return null; } }, set(k, v){ try { localStorage.setItem(k, v); } catch {} } };
+const ES = "https://sepolia.etherscan.io";
+const txA = (h, txt) => `<a href="${ES}/tx/${h}" target="_blank" rel="noopener" class="mono">${txt || short(h, 6)}</a>`;
+const adA = (a, txt) => `<a href="${ES}/address/${a}" target="_blank" rel="noopener" class="mono">${txt || short(a)}</a>`;
+const blA = n => `<a href="${ES}/block/${n}" target="_blank" rel="noopener" class="mono">#${n.toLocaleString()}</a>`;
+const ago = ts => { if (!ts) return "–"; const s = Math.max(0, Math.round(Date.now() / 1000 + S.skew - ts)); return s < 60 ? s + "s ago" : s < 3600 ? Math.floor(s / 60) + "m ago" : s < 86400 ? Math.floor(s / 3600) + "h ago" : Math.floor(s / 86400) + "d ago"; };
+
+const S = {
+  account: null, chainId: null, contract: null, gov: null, isIssuer: false,
+  passports: [], sel: null, busy: false, loading: false, skew: 0,
+  results: {}, events: [], seen: new Set(), blocks: [], latest: 0, ts: {}, balances: {}, brands: {},
+  tab: "txs", deployBlock: null, fakeTried: {}, lastTx: null
+};
+let PRESET = "PASTE_CONTRACT_ADDRESS_HERE"; // optional: paste the address here before uploading to GitHub
+
+function toast(msg){ const t = $("toast"); t.textContent = msg; t.classList.remove("hidden"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.add("hidden"), 4200); }
+function term(tag, html, cls){
+  const d = document.createElement("div"); d.className = "tl2";
+  d.innerHTML = `<span class="p">${new Date().toTimeString().slice(0, 8)}</span> <span class="c-dim">[${tag}]</span> ${cls ? `<span class="${cls}">${html}</span>` : html}`;
+  $("term").prepend(d);
+}
+
+/* ---------------- RPC ---------------- */
+const rpc = (method, params = []) => window.ethereum.request({ method, params });
+const call = data => rpc("eth_call", [{ to: S.contract, data, from: S.account || undefined }, "latest"]);
+function revertMessage(e){
+  const d = e && (e.data?.data || e.data?.originalError?.data || e.error?.data || e.data);
+  const h = typeof d === "string" ? d : (typeof d?.data === "string" ? d.data : "");
+  if (h && ERR[h.slice(0, 10)]) return ERR[h.slice(0, 10)];
+  const m = (e && (e.message || e.reason)) || "";
+  for (const k in ERR) if (m.includes(k.slice(2))) return ERR[k];
+  if (e && e.code === 4001) return "You rejected the request in MetaMask.";
+  if (/insufficient funds/i.test(m)) return "Not enough Sepolia ETH in this account. Top it up from a faucet.";
+  return m.split("\n")[0].slice(0, 180) || "The transaction failed.";
+}
+
+/* ---------------- events ---------------- */
+const EVSIG = {
+  IssuerSet: "IssuerSet(address,string,bool)", Minted: "Minted(uint256,address,address,address,string)",
+  Transferred: "Transferred(uint256,address,address)", Listed: "Listed(uint256,uint256)", Unlisted: "Unlisted(uint256)",
+  Escrowed: "Escrowed(uint256,address,uint256,uint64)", Sold: "Sold(uint256,address,address,uint256,uint256)",
+  Refunded: "Refunded(uint256,address,uint256)", FlaggedStolen: "FlaggedStolen(uint256)", Recovered: "Recovered(uint256)"
+};
+const TOPIC = {}; for (const k in EVSIG) TOPIC["0x" + hex(keccak(enc.encode(EVSIG[k])))] = k;
+function decodeLog(l){
+  const name = TOPIC[l.topics[0]]; if (!name) return null;
+  const tA = i => checksum("0x" + l.topics[i].slice(26)), tU = i => Number(BigInt(l.topics[i]));
+  const d = l.data, o = { name, block: parseInt(l.blockNumber, 16), tx: l.transactionHash, li: parseInt(l.logIndex, 16) };
+  if (name === "IssuerSet"){ o.brand = tA(1); o.bname = decString(d, 0); o.allowed = decUint(d, 1) === 1n; return o; }
+  o.id = tU(1);
+  if (name === "Minted"){ o.brand = tA(2); o.chip = tA(3); o.owner = decAddr(d, 0); o.model = decString(d, 1); }
+  else if (name === "Transferred"){ o.from = tA(2); o.to = tA(3); }
+  else if (name === "Listed") o.price = decUint(d, 0);
+  else if (name === "Escrowed"){ o.buyer = tA(2); o.price = decUint(d, 0); o.deadline = Number(decUint(d, 1)); }
+  else if (name === "Sold"){ o.seller = tA(2); o.buyer = tA(3); o.price = decUint(d, 0); o.royalty = decUint(d, 1); }
+  else if (name === "Refunded"){ o.buyer = tA(2); o.amount = decUint(d, 0); }
+  return o;
+}
+const H = n => "0x" + n.toString(16);
+async function getLogs(from, to){ return rpc("eth_getLogs", [{ address: S.contract, fromBlock: H(from), toBlock: H(to) }]); }
+async function getLogsChunked(from, to){ let out = []; for (let a = from; a <= to; a += 9000) out = out.concat(await getLogs(a, Math.min(to, a + 8999))); return out; }
+async function loadEvents(latest){
+  const key = "authenta-from-" + S.contract.toLowerCase();
+  if (S.deployBlock == null && store.get(key)) S.deployBlock = Number(store.get(key));
+  let logs = [];
+  if (S.deployBlock != null) logs = await getLogsChunked(S.deployBlock, latest);
+  else {
+    try { logs = await getLogs(0, latest); }
+    catch {
+      // the provider limits ranges: walk back in chunks until the constructor's IssuerSet appears
+      for (let hi = latest, i = 0; i < 60 && hi > 0; i++, hi -= 9000){
+        const part = await getLogs(Math.max(0, hi - 8999), hi); logs = part.concat(logs);
+        if (part.some(l => l.topics[0] && TOPIC[l.topics[0]] === "IssuerSet" && checksum("0x" + l.topics[1].slice(26)) === S.gov)) break;
+      }
+    }
+  }
+  const evs = logs.map(decodeLog).filter(Boolean).sort((a, b) => a.block - b.block || a.li - b.li);
+  if (evs.length && S.deployBlock == null){ S.deployBlock = evs[0].block; store.set(key, String(S.deployBlock)); }
+  for (const b of new Set(evs.map(e => e.block))) if (!S.ts[b]){ const blk = await rpc("eth_getBlockByNumber", [H(b), false]); if (blk) S.ts[b] = parseInt(blk.timestamp, 16); }
+  const fresh = evs.filter(e => !S.seen.has(e.tx + ":" + e.li));
+  if (S.events.length) fresh.forEach(e => e.fresh = true);
+  evs.forEach(e => S.seen.add(e.tx + ":" + e.li));
+  S.events = evs;
+  S.brands = {}; evs.filter(e => e.name === "IssuerSet").forEach(e => { if (e.allowed) S.brands[e.brand] = e.bname; else delete S.brands[e.brand]; });
+}
+
+/* ---------------- participants ---------------- */
+const PALETTE = ["#1E3BF5", "#0B7F4F", "#B5179E", "#C05621", "#0E7490", "#6D28D9", "#9F1239", "#3F6212"];
+function participants(){
+  const order = [], add = a => { if (a && a !== ZERO && !order.includes(a)) order.push(a); };
+  add(S.gov); Object.keys(S.brands).forEach(add);
+  S.events.forEach(e => { add(e.owner); add(e.to); add(e.buyer); add(e.seller); });
+  add(S.account);
+  let c = 0;
+  return order.map((a, i) => {
+    const brand = S.brands[a];
+    const name = brand || (a === S.account && !S.events.some(e => [e.owner, e.to, e.buyer, e.seller].includes(a)) ? "This wallet" : "Collector " + String.fromCharCode(65 + c++));
+    const initials = brand ? brand.split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase() : name === "This wallet" ? "ME" : "C" + name.slice(-1);
+    const holds = S.passports.filter(p => p.owner === a).map(p => "#" + p.id);
+    const buying = S.passports.filter(p => p.status === "InEscrow" && p.buyer === a).map(p => "#" + p.id);
+    const tags = [];
+    if (a === S.account) tags.push(`<span class="tag you">You</span>`);
+    if (brand) tags.push(`<span class="tag val">Brand</span>`);
+    if (a === S.gov) tags.push(`<span class="tag">Governance</span>`);
+    if (holds.length) tags.push(`<span class="tag">Holds ${holds.join(" ")}</span>`);
+    if (buying.length) tags.push(`<span class="tag">Buying ${buying.join(" ")}</span>`);
+    const role = brand ? "Issues passports · earns 2.5% royalty" : holds.length ? "Owner" : buying.length ? "Buyer, payment in escrow" : "Collector";
+    return { a, name, initials, color: PALETTE[i % PALETTE.length], tags, role };
+  });
+}
+const nameOf = a => { const p = participants().find(x => x.a === a); return p ? p.name : short(a); };
+
+/* ---------------- refresh ---------------- */
+async function refresh(){
+  if (!window.ethereum || !S.account || !S.contract){ render(); return; }
+  S.loading = true; render();
+  try {
+    const code = await rpc("eth_getCode", [S.contract, "latest"]);
+    if (!code || code === "0x"){ $("contractInfo").innerHTML = `No contract found at <span class="mono">${esc(S.contract)}</span> on this network. Check the address and that MetaMask is on Sepolia.`; S.passports = []; S.events = []; $("setup").classList.remove("hidden"); return; }
+    const blk = await rpc("eth_getBlockByNumber", ["latest", false]);
+    if (blk){ S.latest = parseInt(blk.number, 16); S.skew = parseInt(blk.timestamp, 16) - Date.now() / 1000; }
+    S.gov = decAddr(await call(callData("governance()")), 0);
+    S.isIssuer = decUint(await call(callData("isIssuer(address)", ["address"], [S.account])), 0) === 1n;
+    const count = Number(decUint(await call(callData("passportCount()")), 0));
+    const list = [];
+    for (let id = 1; id <= count; id++){
+      const r = await call(callData("passports(uint256)", ["uint256"], [id]));
+      const brand = decAddr(r, 0);
+      const oh = await call(callData("ownersOf(uint256)", ["uint256"], [id]));
+      const n = Number(decUint(oh, 1)); const hist = []; for (let i = 0; i < n; i++) hist.push(decAddr(oh, 2 + i));
+      list.push({ id, brand, brandName: decString(await call(callData("brandName(address)", ["address"], [brand])), 0), owner: decAddr(r, 1), chip: decAddr(r, 2), status: STATUS[Number(decUint(r, 3))], price: decUint(r, 4), buyer: decAddr(r, 5), deadline: Number(decUint(r, 6)), nonce: Number(decUint(r, 7)), model: decString(r, 8), hist });
+    }
+    S.passports = list;
+    if (!S.sel || S.sel > count) S.sel = count || null;
+    try { await loadEvents(S.latest); } catch (e){ term("rpc", "couldn’t read the contract’s event history: " + esc(revertMessage(e)), "c-warn"); }
+    for (const p of participants()) S.balances[p.a] = BigInt(await rpc("eth_getBalance", [p.a, "latest"]));
+    $("contractInfo").innerHTML = `Loaded ${adA(S.contract)} · ${count} passport${count === 1 ? "" : "s"}`;
+    $("setup").classList.add("hidden");
+    if (S.tab === "blocks") await loadBlocks();
+  } catch (e){ $("contractInfo").textContent = "Couldn’t read the contract: " + revertMessage(e); $("setup").classList.remove("hidden"); }
+  finally { S.loading = false; render(); }
+}
+
+async function loadBlocks(){
+  const latest = parseInt(await rpc("eth_blockNumber"), 16);
+  const have = new Map(S.blocks.map(b => [b.n, b]));
+  const out = [];
+  for (let n = latest; n > latest - 15 && n >= 0; n--){
+    if (have.has(n)){ out.push(have.get(n)); continue; }
+    const b = await rpc("eth_getBlockByNumber", [H(n), false]); if (!b) continue;
+    out.push({ n, hash: b.hash, txs: b.transactions.length, gas: parseInt(b.gasUsed, 16), limit: parseInt(b.gasLimit, 16), miner: checksum(b.miner), ts: parseInt(b.timestamp, 16), fresh: S.blocks.length > 0 });
+    S.ts[n] = parseInt(b.timestamp, 16);
+  }
+  S.blocks = out; S.latest = Math.max(S.latest, latest);
+}
+
+/* ---------------- transactions ---------------- */
+async function send(label, data, valueWei = 0n, onOk){
+  if (S.busy) return null; S.busy = true; render();
+  try {
+    await rpc("eth_call", [{ from: S.account, to: S.contract, data, value: H(valueWei) }, "latest"]); // dry run: clear reason before MetaMask opens
+    toast("Confirm in MetaMask…");
+    const hash = await rpc("eth_sendTransaction", [{ from: S.account, to: S.contract, data, value: H(valueWei) }]);
+    term("tx", `${esc(label)} · sent ${txA(hash)}`, "c-acc");
+    toast("Waiting for Sepolia to include the transaction (about 12 seconds)…");
+    let rc = null; for (let i = 0; i < 150 && !rc; i++){ rc = await rpc("eth_getTransactionReceipt", [hash]); if (!rc) await new Promise(r => setTimeout(r, 2000)); }
+    if (rc && rc.status === "0x1"){
+      term("tx", `${esc(label)} · confirmed in block #${parseInt(rc.blockNumber, 16).toLocaleString()} · gas ${parseInt(rc.gasUsed, 16).toLocaleString()} · ${txA(hash)}`, "c-ok");
+      toast(label + " confirmed on Sepolia"); S.lastTx = hash; if (onOk) onOk(hash);
+    } else term("tx", `${esc(label)} · failed ${txA(hash)}`, "c-bad");
+    return rc;
+  } catch (e){ const m = revertMessage(e); term("tx", `${esc(label)}: ${esc(m)}`, "c-bad"); toast(m); return null; }
+  finally { S.busy = false; await refresh(); }
+}
+
+async function connect(){
+  if (!window.ethereum){ toast("MetaMask isn’t available here. Open the GitHub Pages link in Chrome with MetaMask."); return; }
+  try {
+    const accts = await rpc("eth_requestAccounts");
+    S.account = checksum(accts[0]); S.chainId = await rpc("eth_chainId");
+    if (S.chainId !== SEPOLIA){ try { await rpc("wallet_switchEthereumChain", [{ chainId: SEPOLIA }]); S.chainId = SEPOLIA; } catch { toast("Switch MetaMask to the Sepolia network."); } }
+    term("wallet", `connected ${adA(S.account)}`);
+    await refresh();
+  } catch (e){ toast(revertMessage(e)); }
+}
+async function loadContract(addr){
+  addr = (addr || "").trim();
+  if (!/^0x[0-9a-fA-F]{40}$/.test(addr)){ toast("Paste a contract address: 0x followed by 40 characters."); return; }
+  const c = checksum(addr);
+  if (c !== S.contract){ S.events = []; S.seen = new Set(); S.deployBlock = null; S.sel = null; S.results = {}; }
+  S.contract = c; store.set("authenta-contract", c); $("addrInput").value = c;
+  if (!S.account) await connect(); else await refresh();
+}
+
+/* ---------------- chip ---------------- */
+const chipKey = addr => { const k = store.get("authenta-chip-" + addr.toLowerCase()); return k ? BigInt(k) : null; };
+async function mintPair(){
+  const model = ($("modelInput").value.trim() || "Runner 1 “Glacier” · US 10");
+  const to = $("ownerInput").value.trim() || S.account;
+  if (!/^0x[0-9a-fA-F]{40}$/.test(to)){ toast("The first owner must be a 0x address."); return; }
+  const priv = randScalar(), chip = addressOf(priv);
+  store.set("authenta-chip-" + chip.toLowerCase(), "0x" + priv.toString(16));
+  term("chip", `factory enrollment: key pair generated inside the chip`);
+  term("chip", `chip address ${chip.slice(0, 12)}… · private key <span class="c-bad">never leaves the chip</span>`);
+  const rc = await send("Mint passport", callData("mint(address,address,string)", ["address", "address", "string"], [chip, to, model]), 0n,
+    () => { S.sel = null; S.results = {}; });
+  if (rc && rc.status === "0x1" && S.passports.length){ S.sel = S.passports[S.passports.length - 1].id; S.results[S.sel] = { kind: "info", icon: "★", title: "Passport minted", text: `${esc(nameOf(S.account))} registered this pair on Sepolia. Its chip key is bound to the passport.` }; render(); }
+}
+async function tap(p, fake){
+  const challenge = "0x" + hex(crypto.getRandomValues(new Uint8Array(32)));
+  term("verify", `phone sends challenge ${challenge.slice(0, 18)}… for passport #${p.id}`);
+  const hash = await call(callData("tapHash(uint256,bytes32)", ["uint256", "bytes32"], [p.id, challenge]));
+  const priv = fake ? randScalar() : chipKey(p.chip);
+  if (!priv){ S.results[p.id] = { kind: "warn", icon: "!", title: "Chip not in this browser", text: "Open this page in the browser that registered the pair: that’s where its chip key lives." }; render(); return; }
+  const sig = signHash(priv, unhex(hash));
+  term("chip", `${fake ? "cloned chip" : "chip"} signs keccak256(challenge) → ${sig.slice(0, 20)}…`);
+  const r = await call(callData("verifyTap(uint256,bytes32,bytes)", ["uint256", "bytes32", "bytes"], [p.id, challenge, sig]));
+  const genuine = decUint(r, 0) === 1n, st = STATUS[Number(decUint(r, 1))];
+  term("verify", `contract.verifyTap → ecrecover = ${genuine ? "registered chip" : "unknown key"} · <b>${genuine}</b>`, genuine ? "c-ok" : "c-bad");
+  if (fake) S.fakeTried[p.id] = true;
+  S.results[p.id] = !genuine ? { kind: "bad", icon: "✕", title: "Counterfeit", text: "The tag points to a real passport, but this chip can’t sign with the key the brand registered. The tag data was copied." }
+    : st === "Stolen" ? { kind: "warn", icon: "!", title: "Authentic, but reported stolen", text: "The chip is genuine, but the owner flagged this pair. Sales are blocked on-chain." }
+    : { kind: "ok", icon: "✓", title: "Authentic", text: `The chip signed a fresh challenge with the key registered by ${esc(p.brandName || "the brand")}. Checked live on Sepolia.` };
+  render();
+}
+async function confirmSale(p){
+  const priv = chipKey(p.chip);
+  if (!priv){ toast("This browser doesn’t hold this pair’s chip. Use the browser that registered it."); return; }
+  const hash = await call(callData("settlementHash(uint256,address,uint32)", ["uint256", "address", "uint32"], [p.id, S.account, p.nonce]));
+  const sig = signHash(priv, unhex(hash));
+  term("chip", `signs settlement keccak256(chainId‖contract‖#${p.id}‖buyer‖nonce ${p.nonce}) → ${sig.slice(0, 20)}…`);
+  const seller = p.owner, price = p.price, royalty = price * 250n / 10000n;
+  await send("Tap and release escrow", callData("confirmWithChip(uint256,bytes)", ["uint256", "bytes"], [p.id, sig]), 0n, () => {
+    S.results[p.id] = { kind: "ok", icon: "✓", title: "Sale complete", text: `Chip verified on-chain. Ownership moved to ${esc(nameOf(S.account))}; ${esc(nameOf(seller))} received ${eth(price - royalty)} and the brand ${eth(royalty)} royalty, in one transaction.` };
+  });
+}
+
+/* ---------------- demo steps ---------------- */
+function demo(){
+  const p = S.passports.find(x => x.id === S.sel);
+  const evs = p ? S.events.filter(e => e.id === p.id) : [];
+  const sold = evs.some(e => e.name === "Sold"), stolenOnce = evs.some(e => e.name === "FlaggedStolen");
+  const me = S.account, owner = p && p.owner === me;
+  const steps = ["Mint passport", "List for resale", "Buy into escrow", "Tap and release", "Counterfeit test", "Report stolen"];
+  let done = 0, title, text;
+  if (!S.account){ title = "Connect MetaMask"; text = "Press <b>Connect MetaMask</b> at the top right, on the Sepolia network."; }
+  else if (!S.contract){ title = "Load the contract"; text = "Paste the address from Remix and press <b>Load contract</b>."; }
+  else if (!p){ title = "Step 1 · Mint a passport"; text = S.isIssuer ? "You’re connected as the brand. In <b>Controls</b>, press <b>Create chip and mint</b>, then confirm in MetaMask." : "Switch MetaMask to the <b>brand account</b> (the one that deployed the contract) to mint the first passport."; }
+  else if (p.status === "Stolen"){ done = 6; title = "Reported stolen: every sale is blocked"; text = "Tap the pair: the chip is still genuine, but the passport warns buyers. Ask the class to refresh the QR page. The owner can press <b>Mark recovered</b> to undo it."; }
+  else if (p.status === "InEscrow"){ done = 3; title = "Step 4 · Tap the shoe to release the money"; text = p.buyer === me ? "The payment is locked in the contract. Press <b>Tap shoe and release payment</b> on the phone: the chip signs, and ownership, payment and royalty move in one transaction." : "Switch MetaMask to the <b>buyer</b> account to tap the shoe and release the escrow."; }
+  else if (p.status === "Listed"){ done = 2; title = "Step 3 · Buy into escrow"; text = owner ? "Now switch MetaMask to a <b>different account</b> (the buyer). The page updates by itself." : `Press <b>Buy for ${eth(p.price)}</b> in Controls. The money goes to the contract, not the seller, until the chip is tapped.`; }
+  else if (!sold){ done = 1; title = "Step 2 · List it for resale"; text = owner ? "In Controls, set a price (0.001 ETH is plenty) and press <b>List for sale</b>." : "Switch MetaMask to the <b>current owner</b> to list the pair."; }
+  else if (!S.fakeTried[p.id]){ done = 4; title = "Step 5 · Try a counterfeit"; text = "On the phone press <b>Tap fake pair</b>: a cloned tag points at this real passport, but its chip can’t produce a valid signature."; }
+  else { done = stolenOnce ? 6 : 5; title = stolenOnce ? "Demo complete" : "Step 6 · Report it stolen"; text = stolenOnce ? "Everything shown is on Sepolia: open the <b>Transactions</b> tab or Etherscan to prove it." : owner ? "Press <b>Report stolen</b> in Controls. Classmates on the QR page see it turn red." : "Switch MetaMask to the <b>current owner</b> to report it stolen."; }
+  return { steps, done, title, text };
+}
+
+/* ---------------- rendering ---------------- */
+function shoeSVG(){
+  return `<svg viewBox="0 0 320 150" role="img" aria-label="Sneaker, side view">
+    <path d="M18 116c-2 14 8 22 26 22h236c18 0 26-8 24-22z" fill="var(--shoe-sole)" stroke="var(--ink)" stroke-width="2"/>
+    <path d="M20 122h284" stroke="var(--shoe-accent)" stroke-width="5"/>
+    <path d="M24 116c-4-24 6-40 34-44l52-8c18-26 44-38 74-33l26 5c10 20 24 34 52 42 24 7 36 18 40 38z" fill="var(--shoe-upper)" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M24 116c-2-16 4-28 20-34 14 8 30 12 48 12" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
+    <path d="M150 116c10-30 40-50 92-54 18 6 34 13 48 24" fill="none" stroke="var(--shoe-accent)" stroke-width="7" stroke-linecap="round"/>
+    <path d="M186 31l-4 38M200 33l-2 36" stroke="var(--ink)" stroke-width="1.2" opacity=".5"/>
+    <g stroke="var(--ink)" stroke-width="2.2" stroke-linecap="round"><path d="M118 70l26-6"/><path d="M126 60l26-6"/><path d="M134 50l26-6"/><path d="M142 41l24-5"/></g>
+    <rect x="186" y="26" width="16" height="10" rx="2" fill="var(--shoe-accent)"/>
+    <circle cx="194" cy="31" r="2" fill="var(--shoe-sole)"/>
+    <path d="M296 104c4-12 2-22-6-28" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
+  </svg>`;
+}
+function qrSVG(text){
+  const q = window.makeQR && window.makeQR(text); if (!q) return "";
+  const n = q.getModuleCount(), m = 2; let d = "";
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c + m} ${r + m}h1v1h-1z`;
+  return `<svg viewBox="0 0 ${n + 2 * m} ${n + 2 * m}" shape-rendering="crispEdges" role="img" aria-label="QR code"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#0E1621"/></svg>`;
+}
+const passportURL = id => { const u = new URL("passport.html", location.href); u.search = `?c=${S.contract}&p=${id}`; return u.href; };
+const SIZES = { 7: [6, 40, 25], 8: [7, 41, 26], 9: [8, 42.5, 27], 10: [9, 44, 28], 11: [10, 45, 29], 12: [11, 46, 30], 13: [12, 47.5, 31] };
+const avatar = (p, cls = "av") => `<div class="${cls}" style="background:${p.color}">${esc(p.initials)}</div>`;
+
+function render(){
+  const connected = !!S.account, parts = participants(), me = parts.find(x => x.a === S.account);
+  $("netPill").innerHTML = connected ? `<span class="dot ${S.chainId === SEPOLIA ? "on" : "off"}"></span><span>${S.chainId === SEPOLIA ? "Sepolia testnet" : "Wrong network"}</span>` : `<span class="dot"></span><span>Not connected</span>`;
+  $("blockPill").classList.toggle("hidden", !S.latest); $("blockNo").textContent = S.latest ? S.latest.toLocaleString() : "–";
+  $("acctPill").classList.toggle("hidden", !connected);
+  if (connected) $("acctPill").innerHTML = `<span class="mono">${short(S.account)}</span>${me && me.name !== "This wallet" ? " · " + esc(me.name) : ""}`;
+  $("connectBtn").textContent = connected ? "Connected" : "Connect MetaMask";
+  $("loadBtn").disabled = $("refreshBtn").disabled = S.busy || S.loading;
+  $("refreshBtn").textContent = S.loading ? "Syncing…" : "Refresh";
+
+  // steps + cue
+  const dm = demo();
+  $("steps").innerHTML = dm.steps.map((s, i) => `<span class="step ${i < dm.done ? "done" : i === dm.done ? "now" : ""}"><span class="n">${i < dm.done ? "✓" : i + 1}</span>${s}</span>`).join("");
+  $("cueTitle").textContent = dm.title; $("cueText").innerHTML = dm.text;
+
+  // participants
+  $("actors").innerHTML = parts.length ? parts.map(p => `<div class="actor ${p.a === S.account ? "active" : ""}">${avatar(p)}<div style="min-width:0">
+      <div class="an">${esc(p.name)} ${p.tags.join(" ")}</div>
+      <div class="bal"><span class="role">${esc(p.role)} · ${adA(p.a)}</span><span class="mono">${S.balances[p.a] != null ? (Number(S.balances[p.a]) / 1e18).toFixed(4) : "–"}</span></div></div></div>`).join("")
+    : `<div class="empty">Accounts appear here as they use the contract.</div>`;
+
+  renderControls(me); renderPhone(me); renderExplorer();
+  $("picker").innerHTML = S.passports.length > 1 ? S.passports.map(p => `<button data-pick="${p.id}" aria-pressed="${p.id === S.sel}">#${p.id}</button>`).join("") : "";
+}
+
+function renderControls(me){
+  const p = S.passports.find(x => x.id === S.sel), d = S.busy || S.loading ? "disabled" : "";
+  $("ctlWho").innerHTML = me ? `as ${esc(me.name)}` : "";
+  const out = [];
+  if (!S.account){ $("ctl").innerHTML = `<div class="hint">Connect MetaMask to act as the brand, a seller or a buyer.</div>`; return; }
+  if (!S.contract){ $("ctl").innerHTML = `<div class="hint">Load the contract first.</div>`; return; }
+  if (p){
+    const owner = p.owner === S.account, buyer = p.buyer === S.account, now = Date.now() / 1000 + S.skew;
+    if (owner && p.status === "Active"){
+      out.push(`<div class="grp"><input id="priceIn" value="0.001" aria-label="Price in ETH"><button class="btn primary" data-act="list" ${d}>List for sale</button></div>`);
+      out.push(`<div class="grp"><button class="btn danger" data-act="stolen" ${d}>Report stolen</button></div>`);
+      out.push(`<details class="more"><summary>Gift or transfer</summary><div class="grp"><input id="toIn" placeholder="0x… new owner" aria-label="New owner address"><button class="btn" data-act="transfer" ${d}>Transfer</button></div></details>`);
+    }
+    if (p.status === "Listed" && owner) out.push(`<div class="grp"><button class="btn" data-act="unlist" ${d}>Remove listing</button></div><div class="hint">Listed for ${eth(p.price)}. Switch MetaMask to another account to buy it.</div>`);
+    if (p.status === "Listed" && !owner) out.push(`<div class="grp"><button class="btn primary" data-act="buy" ${d}>Buy for ${eth(p.price)} (into escrow)</button></div>`);
+    if (p.status === "InEscrow" && buyer) out.push(now <= p.deadline ? `<div class="hint">Your payment is locked in the contract. Tap the shoe on the phone to release it.</div>` : `<div class="grp"><button class="btn" data-act="refund" ${d}>Refund my payment</button></div>`);
+    if (p.status === "InEscrow" && owner) out.push(`<div class="grp"><button class="btn danger" data-act="refund" ${d}>Cancel sale and refund buyer</button></div>`);
+    if (p.status === "InEscrow" && !owner && !buyer) out.push(`<div class="hint">A sale is in progress between other accounts.</div>`);
+    if (p.status === "Stolen" && owner) out.push(`<div class="grp"><button class="btn" data-act="recover" ${d}>Mark recovered</button></div>`);
+    if (!out.length) out.push(`<div class="hint">${p.status === "Stolen" ? "Only the owner can mark this pair recovered." : "Only the owner can list or transfer this pair. Switch MetaMask accounts to act as someone else."}</div>`);
+  }
+  if (S.isIssuer) out.push(`<details class="more" ${S.passports.length ? "" : "open"}><summary>Mint a new passport (brand)</summary>
+      <label>Model and size<input id="modelInput" value="Runner 1 “Glacier” · US 10"></label>
+      <label>First owner<input id="ownerInput" placeholder="0x… (empty = this wallet)"></label>
+      <div class="grp" style="margin-top:6px"><button class="btn primary" data-act="mint" ${d}>Create chip and mint</button></div></details>`);
+  if (S.gov === S.account) out.push(`<details class="more"><summary>Approve another brand (governance)</summary>
+      <label>Brand wallet<input id="govAddr" placeholder="0x…"></label><label>Brand name<input id="govName" value="Stride Labs"></label>
+      <div class="grp" style="margin-top:6px"><button class="btn" data-act="gov" ${d}>Approve brand</button></div></details>`);
+  $("ctl").innerHTML = out.join("");
+}
+
+function renderPhone(me){
+  $("clock").textContent = new Date().toTimeString().slice(0, 5);
+  $("phoneWho").innerHTML = me ? `${avatar(me)}${esc(me.name)}` : "";
+  const p = S.passports.find(x => x.id === S.sel), d = S.busy || S.loading ? "disabled" : "";
+  let html = "", foot = "";
+  if (!p){
+    html = `<div class="home"><h4>Check any pair in two seconds</h4><p class="muted" style="margin:0">Hold your phone against the tongue. The chip inside proves the brand made it, then you see every owner since the factory, straight from Sepolia.</p>
+      <div class="shoe" style="margin-top:14px">${shoeSVG()}</div>
+      <div class="sec">Wallet</div>
+      <div class="kv"><span>Address</span><span class="mono">${S.account ? short(S.account, 6) : "Not connected"}</span></div>
+      <div class="kv"><span>Sepolia ETH</span><span>${S.account && S.balances[S.account] != null ? eth(S.balances[S.account], 4) : "–"}</span></div>
+      <div class="kv"><span>Network</span><span>${S.chainId === SEPOLIA ? "Sepolia (11155111)" : S.account ? "Switch to Sepolia" : "–"}</span></div></div>`;
+  } else {
+    const r = S.results[p.id], ev = S.events.filter(e => e.id === p.id);
+    const badge = r && r.kind === "bad" ? `<span class="badge bad">● Do not buy</span>`
+      : { Active: `<span class="badge ok">● Authentic · Active</span>`, Listed: `<span class="badge warn">● Listed · ${eth(p.price)}</span>`, InEscrow: `<span class="badge warn">● In escrow</span>`, Stolen: `<span class="badge bad">● Reported stolen</span>` }[p.status];
+    const us = (p.model.match(/US\s*(\d+)/i) || [])[1], sz = SIZES[us];
+    const mint = ev.find(e => e.name === "Minted");
+    const now = Date.now() / 1000 + S.skew, left = Math.max(0, Math.round(p.deadline - now));
+    const pretty = p.model.replace(/\s*·\s*US\s*\d+.*$/i, "");
+    html = `${r ? `<div class="result ${r.kind}"><div class="ricon">${r.icon}</div><div><h4>${r.title}</h4><p>${r.text}</p></div></div>` : ""}
+      <div class="shoe"><span class="serial">#${String(p.id).padStart(6, "0")}</span>${shoeSVG()}</div>
+      <div class="pbrand">${esc(p.brandName || "Brand")}</div><div class="pname">${esc(pretty)}</div>
+      ${badge}
+      ${sz ? `<div class="label"><div class="sizes"><div><small>US</small><b>${us}</b></div><div><small>UK</small><b>${sz[0]}</b></div><div><small>EUR</small><b>${sz[1]}</b></div><div><small>CM</small><b>${sz[2]}</b></div></div><div class="meta"><span>PASSPORT #${p.id}</span><span>${mint && S.ts[mint.block] ? new Date(S.ts[mint.block] * 1000).toISOString().slice(0, 10) : "SEPOLIA"}</span></div></div>` : ""}
+      ${p.status === "InEscrow" ? `<div class="escrowbox"><div class="note" style="color:var(--warn)">Held by the contract until the chip verifies</div><b>${eth(p.price)}</b><div class="note">buyer ${esc(nameOf(p.buyer))} · seller ${esc(nameOf(p.owner))} · <span data-countdown="${p.deadline}">${left ? `refund opens in ${Math.floor(left / 60)}m ${left % 60}s` : "refund window open"}</span></div></div>` : ""}
+      ${S.contract ? `<div class="qrrow"><div class="qr">${qrSVG(passportURL(p.id))}</div><div><b>Printed QR + NFC tag</b><br><span class="muted">Scan to see this passport live. Anyone can copy a QR; only the chip’s signature proves the pair is real.</span></div></div>` : ""}
+      <div class="sec">Passport</div>
+      <div class="kv"><span>Owner</span><span>${esc(nameOf(p.owner))} · ${adA(p.owner)}</span></div>
+      <div class="kv"><span>Passport</span><span class="mono">#${p.id} on ${short(S.contract)}</span></div>
+      <div class="kv"><span>Chip key</span><span class="mono">${short(p.chip)}${chipKey(p.chip) ? " · in this browser" : ""}</span></div>
+      <div class="kv"><span>Royalty</span><span>2.5% to ${esc(p.brandName || "brand")}</span></div>
+      <div class="sec">Chain of custody</div>
+      <ul class="tl">${ev.slice().reverse().map(e => { const t = custody(e); return `<li><span class="pt ${t[0]}"></span><div><div class="t1">${t[1]}</div><div class="t2">${t[2]}block #${e.block.toLocaleString()} · ${txA(e.tx, short(e.tx, 4))}</div></div></li>`; }).join("") || `<li><span class="pt"></span><div><div class="t2">History loads from Sepolia…</div></div></li>`}</ul>`;
+    if (p.status === "InEscrow" && p.buyer === S.account && now <= p.deadline) foot = `<button class="btn good" data-act="confirm" ${d}>Tap shoe and release payment</button>`;
+    else foot = `<button class="btn" data-act="tap" ${d}>Tap real pair</button><button class="btn danger" data-act="fake" ${d}>Tap fake pair</button>`;
+  }
+  $("phone").innerHTML = html; $("phoneFoot").innerHTML = foot; $("phoneFoot").classList.toggle("hidden", !foot);
+}
+function custody(e){
+  const n = a => esc(nameOf(a));
+  switch (e.name){
+    case "Minted": return ["ok", "Minted by the brand", `first owner ${n(e.owner)} · `];
+    case "Transferred": return ["", "Transferred", `${n(e.from)} → ${n(e.to)} · `];
+    case "Listed": return ["warn", "Listed for resale", `${eth(e.price)} · `];
+    case "Unlisted": return ["", "Listing removed", ""];
+    case "Escrowed": return ["warn", "Payment locked in escrow", `${n(e.buyer)} paid ${eth(e.price)} · `];
+    case "Sold": return ["ok", "Chip verified · sale settled", `${n(e.seller)} → ${n(e.buyer)} · royalty ${eth(e.royalty)} · `];
+    case "Refunded": return ["", "Escrow refunded", `${eth(e.amount)} back to ${n(e.buyer)} · `];
+    case "FlaggedStolen": return ["bad", "Reported stolen", ""];
+    case "Recovered": return ["ok", "Marked recovered", ""];
+  }
+  return ["", e.name, ""];
+}
+const EVTY = { IssuerSet: ["acc", "Brand approved"], Minted: ["ok", "Mint"], Transferred: ["", "Transfer"], Listed: ["warn", "List"], Unlisted: ["", "Unlist"], Escrowed: ["warn", "Buy · escrow"], Sold: ["ok", "Chip verified · settle"], Refunded: ["", "Refund"], FlaggedStolen: ["bad", "Report stolen"], Recovered: ["ok", "Recovered"] };
+function evDetail(e){
+  const n = a => esc(nameOf(a));
+  switch (e.name){
+    case "IssuerSet": return `${esc(e.bname)} ${e.allowed ? "can mint passports" : "removed"}`;
+    case "Minted": return `${esc(e.model)} → ${n(e.owner)}`;
+    case "Transferred": return `${n(e.from)} → ${n(e.to)}`;
+    case "Listed": return `asking ${eth(e.price)}`;
+    case "Escrowed": return `${n(e.buyer)} locked ${eth(e.price)}`;
+    case "Sold": return `${n(e.seller)} +${eth(e.price - e.royalty)} · brand +${eth(e.royalty)} · owner → ${n(e.buyer)}`;
+    case "Refunded": return `${eth(e.amount)} → ${n(e.buyer)}`;
+    case "FlaggedStolen": return "sales blocked";
+    case "Recovered": return "sales allowed again";
+  }
+  return "";
+}
+
+function renderExplorer(){
+  document.querySelectorAll("#tabs .tab").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab === S.tab)));
+  const x = $("xbody");
+  if (!S.contract || !S.account){ x.innerHTML = `<div class="detail"><h4>Waiting for the contract</h4><p class="muted" style="margin:0">Connect MetaMask and load the contract. Everything in this panel is then read live from Sepolia.</p></div>`; return; }
+  if (S.tab === "txs"){
+    const rows = S.events.slice().reverse();
+    x.innerHTML = rows.length ? `<table class="xt"><thead><tr><th>Block</th><th>Transaction</th><th>Action</th><th>Pair</th><th>Details</th><th>Age</th></tr></thead><tbody>
+      ${rows.map(e => `<tr class="${e.fresh ? "new" : ""}"><td>${blA(e.block)}</td><td>${txA(e.tx)}</td><td><span class="ty ${EVTY[e.name][0]}">${EVTY[e.name][1]}</span></td><td class="mono">${e.id ? "#" + e.id : "–"}</td><td class="wrap">${evDetail(e)}</td><td class="muted" data-ago="${S.ts[e.block] || 0}">${ago(S.ts[e.block])}</td></tr>`).join("")}
+      </tbody></table>` : `<div class="detail"><p class="muted" style="margin:0">${S.loading ? "Reading the contract’s history from Sepolia…" : "No transactions yet."}</p></div>`;
+    S.events.forEach(e => e.fresh = false);
+  } else if (S.tab === "blocks"){
+    const ours = new Set(S.events.map(e => e.block));
+    x.innerHTML = S.blocks.length ? `<table class="xt"><thead><tr><th>Block</th><th>Hash</th><th>Txs</th><th>Gas used</th><th>Fee recipient</th><th>Age</th></tr></thead><tbody>
+      ${S.blocks.map(b => `<tr class="${b.fresh ? "new" : ""} ${ours.has(b.n) ? "ours" : ""}"><td>${blA(b.n)}</td><td class="mono">${short(b.hash, 6)}</td><td class="mono">${b.txs}${ours.has(b.n) ? ` <span class="ty acc">Authenta</span>` : ""}</td><td class="mono">${b.gas.toLocaleString()} <span class="muted">(${Math.round(b.gas / b.limit * 100)}%)</span></td><td>${adA(b.miner)}</td><td class="muted" data-ago="${b.ts}">${ago(b.ts)}</td></tr>`).join("")}
+      </tbody></table><p class="note" style="padding:10px 14px;margin:0">These are Sepolia’s newest blocks, produced by public validators every 12 seconds. Other people’s transactions sit right next to ours.</p>` : `<div class="detail"><p class="muted" style="margin:0">Loading the latest Sepolia blocks…</p></div>`;
+    S.blocks.forEach(b => b.fresh = false);
+  } else if (S.tab === "contract"){
+    const sold = S.events.filter(e => e.name === "Sold"), vol = sold.reduce((s, e) => s + e.price, 0n), roy = sold.reduce((s, e) => s + e.royalty, 0n);
+    x.innerHTML = `<div class="detail"><h4>AuthentaRegistry</h4>
+      <div class="dgrid">
+        <div>Address</div><div>${adA(S.contract, S.contract)}</div>
+        <div>Network</div><div>Ethereum Sepolia · chain ID 11155111</div>
+        <div>Deployed in block</div><div>${S.deployBlock != null ? blA(S.deployBlock) : "–"}</div>
+        <div>Governance</div><div>${esc(nameOf(S.gov))} · ${adA(S.gov)}</div>
+        <div>Approved brands</div><div>${Object.entries(S.brands).map(([a, n]) => `${esc(n)} (${adA(a)})`).join(", ") || "–"}</div>
+        <div>Passports minted</div><div>${S.passports.length}</div>
+        <div>Resales settled</div><div>${sold.length} · volume ${eth(vol)} · royalties ${eth(roy)}</div>
+        <div>Royalty</div><div>2.5% (250 basis points) to the issuing brand on every resale</div>
+        <div>Escrow window</div><div>10 minutes for the class demo (days in production); the buyer can refund after it</div>
+        <div>Chip signatures</div><div>secp256k1, checked on-chain with ecrecover; fresh challenge + nonce, so recordings can’t be replayed</div>
+        <div>Source</div><div>AuthentaRegistry.sol · Solidity 0.8.26</div>
+      </div>
+      <div class="row"><a class="btn primary" href="${ES}/address/${S.contract}" target="_blank" rel="noopener">Open on Etherscan ↗</a><button class="btn" id="changeBtn">Use a different contract</button></div></div>`;
+  } else if (S.tab === "qr"){
+    const p = S.passports.find(q => q.id === S.sel);
+    x.innerHTML = p ? `<div class="bigqr"><div class="qr">${qrSVG(passportURL(p.id))}</div><div>
+        <h4>Scan to check pair #${p.id}</h4><p class="muted" style="margin:0">No app or wallet needed. Your phone reads the passport straight from Sepolia and updates on its own.</p>
+        <ol><li>Point your phone camera at the code.</li><li>Open the link: you see the brand, the owner history and the status.</li><li>Watch it change when the presenter reports the pair stolen.</li></ol>
+        <p class="note" style="margin-top:12px;overflow-wrap:anywhere"><a href="${passportURL(p.id)}" target="_blank" rel="noopener">${esc(passportURL(p.id))}</a></p></div></div>`
+      : `<div class="detail"><p class="muted" style="margin:0">Mint a passport first; its QR code appears here.</p></div>`;
+  }
+}
+
+/* ---------------- events: UI ---------------- */
+document.addEventListener("click", async e => {
+  const pick = e.target.closest("[data-pick]"); if (pick){ S.sel = Number(pick.dataset.pick); render(); return; }
+  const tab = e.target.closest("#tabs .tab"); if (tab){ S.tab = tab.dataset.tab; render(); if (S.tab === "blocks" && S.account && S.contract){ await loadBlocks(); render(); } return; }
+  if (e.target.id === "changeBtn"){ $("setup").classList.remove("hidden"); $("addrInput").focus(); return; }
+  const b = e.target.closest("[data-act]"); if (!b || b.disabled) return;
+  const act = b.dataset.act, p = S.passports.find(x => x.id === S.sel);
+  if (act === "mint") return mintPair();
+  if (act === "gov"){ const a = $("govAddr").value.trim(); if (!/^0x[0-9a-fA-F]{40}$/.test(a)) return toast("Enter the brand’s 0x address."); return send("Approve brand", callData("setIssuer(address,string,bool)", ["address", "string", "bool"], [a, $("govName").value.trim() || "New brand", 1])); }
+  if (!p) return;
+  if (act === "tap") return tap(p, false);
+  if (act === "fake") return tap(p, true);
+  if (act === "confirm") return confirmSale(p);
+  if (act === "list"){ let w; try { w = toWei($("priceIn").value); } catch { w = 0n; } if (w <= 0n) return toast("Enter a price above 0, e.g. 0.001"); return send("List #" + p.id, callData("list(uint256,uint256)", ["uint256", "uint256"], [p.id, w]), 0n, () => { S.results[p.id] = { kind: "info", icon: "$", title: "Listed for resale", text: `Asking ${eth(w)}. Any buyer’s payment will go into escrow, not straight to the seller.` }; }); }
+  if (act === "unlist") return send("Unlist #" + p.id, callData("unlist(uint256)", ["uint256"], [p.id]), 0n, () => { delete S.results[p.id]; });
+  if (act === "buy") return send("Buy #" + p.id, callData("buy(uint256)", ["uint256"], [p.id]), p.price, () => { S.results[p.id] = { kind: "warn", icon: "⏳", title: "Payment in escrow", text: `${eth(p.price)} is locked in the contract. The seller is paid only when the buyer taps the real chip.` }; });
+  if (act === "refund") return send("Refund #" + p.id, callData("refund(uint256)", ["uint256"], [p.id]), 0n, () => { S.results[p.id] = { kind: "info", icon: "↺", title: "Escrow refunded", text: "The buyer got their money back and the pair returned to its owner." }; });
+  if (act === "stolen") return send("Report #" + p.id + " stolen", callData("reportStolen(uint256)", ["uint256"], [p.id]), 0n, () => { S.results[p.id] = { kind: "bad", icon: "!", title: "Reported stolen", text: "Every marketplace and phone that checks this passport now sees the warning. Sales are blocked." }; });
+  if (act === "recover") return send("Recover #" + p.id, callData("markRecovered(uint256)", ["uint256"], [p.id]), 0n, () => { S.results[p.id] = { kind: "ok", icon: "✓", title: "Recovered", text: "The stolen flag is cleared; the pair can be sold again." }; });
+  if (act === "transfer"){ const to = $("toIn").value.trim(); if (!/^0x[0-9a-fA-F]{40}$/.test(to)) return toast("Enter the new owner’s 0x address."); return send("Transfer #" + p.id, callData("transfer(uint256,address)", ["uint256", "address"], [p.id, to])); }
+});
+$("connectBtn").addEventListener("click", connect);
+$("loadBtn").addEventListener("click", () => loadContract($("addrInput").value));
+$("addrInput").addEventListener("keydown", e => { if (e.key === "Enter") loadContract($("addrInput").value); });
+$("refreshBtn").addEventListener("click", refresh);
+if (window.ethereum){
+  window.ethereum.on?.("accountsChanged", a => { S.account = a[0] ? checksum(a[0]) : null; if (S.account) term("wallet", `switched to ${adA(S.account)}`); refresh(); });
+  window.ethereum.on?.("chainChanged", c => { S.chainId = c; refresh(); });
+}
+// ticking: clock, ages, escrow countdown; background sync so changes from other devices appear
+setInterval(() => {
+  $("clock").textContent = new Date().toTimeString().slice(0, 5);
+  document.querySelectorAll("[data-ago]").forEach(el => { const t = Number(el.dataset.ago); if (t) el.textContent = ago(t); });
+  document.querySelectorAll("[data-countdown]").forEach(el => { const l = Math.max(0, Math.round(Number(el.dataset.countdown) - (Date.now() / 1000 + S.skew))); el.textContent = l ? `refund opens in ${Math.floor(l / 60)}m ${l % 60}s` : "refund window open"; });
+}, 1000);
+setInterval(async () => {
+  if (S.busy || S.loading || !S.account || !S.contract || document.hidden) return;
+  try {
+    const n = parseInt(await rpc("eth_blockNumber"), 16);
+    if (n !== S.latest){ S.latest = n; const dot = $("blockDot"); dot.classList.remove("beat"); void dot.offsetWidth; dot.classList.add("beat"); $("blockNo").textContent = n.toLocaleString(); }
+    if (S.tab === "blocks"){ await loadBlocks(); renderExplorer(); }
+  } catch {}
+}, 6000);
+setInterval(() => { if (!S.busy && !S.loading && S.account && S.contract && !document.hidden) refresh(); }, 30000);
+
+term("ready", "every transaction links to Sepolia Etherscan", "c-dim");
+const fromUrl = new URLSearchParams(location.search).get("c");
+const saved = fromUrl || (/^0x[0-9a-fA-F]{40}$/.test(PRESET) ? PRESET : store.get("authenta-contract"));
+if (saved){ $("addrInput").value = saved; S.contract = checksum(saved); }
+render();
+if (window.ethereum) rpc("eth_accounts").then(a => { if (a && a[0]){ S.account = checksum(a[0]); return rpc("eth_chainId").then(c => { S.chainId = c; return refresh(); }); } }).catch(() => {});
+</script>
+</body>
+</html>
